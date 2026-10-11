@@ -92,3 +92,15 @@ Before launching an application, confirm that:
 - important data can be restored;
 - the release can be disabled, rolled back, or repaired; and
 - feedback can be collected and success can be measured.
+
+## Styling rules
+
+- Use Tailwind CSS exclusively.
+- Use theme tokens instead of arbitrary values.
+- Do not use inline styles.
+- Do not create new CSS files unless Tailwind cannot express the requirement.
+- Extract repeated UI into components.
+- Use CVA for components with multiple variants.
+- Reuse components from `components/ui`.
+- Support mobile layouts and dark mode.
+- Do not introduce a new component library without approval.

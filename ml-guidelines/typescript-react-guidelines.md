@@ -32,16 +32,16 @@ competing choices for contributors to guess between.
 - Package manager: pnpm
 - Runtime/package versions: defined in package.json and the lockfile
 - App directory: apps/web
-- Shared package directory: packages/shared
+- Shared package directory: none yet
 - Server-state library: TanStack React Query
-- Router: React Router
+- Router: React Router framework mode
 - Styling: Tailwind CSS
-- Component library: <name or "none">
+- Component library: none
 - Internationalization: i18next
-- Supported locales: <locale list>
+- Supported locales: English (`en`)
 - Unit/component tests: Vitest + React Testing Library
-- Browser tests: Playwright
-- Error reporting: <provider or "none">
+- Browser tests: none yet
+- Error reporting: none yet
 ```
 
 The lockfile is authoritative. Use one package manager throughout the
@@ -102,6 +102,14 @@ top-level `components`, `hooks`, or `utils` directory only after it has a real
 second consumer. Cross-application code belongs in a shared package only when
 it is platform-neutral and has a stable public API.
 
+Treat the application layout as an exception to the second-consumer rule. Keep
+the layout, sidebar, and top bar in separate app-level components rather than
+inside a page feature. Keep the app-wide sidebar identity, navigation, and
+account content with the sidebar. Derive its active section from the URL and
+its badges from shared query state instead of passing page-specific copies.
+Use compound sections when sidebar or top-bar content needs to vary. Keep
+page-specific top-bar controls in the page feature.
+
 Avoid catch-all files such as `misc.ts`, `common.ts`, or an unbounded
 `utils.ts`. Name a module after the concept it owns.
 
@@ -110,9 +118,19 @@ Avoid catch-all files such as `misc.ts`, `common.ts`, or an unbounded
 - Use `.tsx` only when a file contains JSX; otherwise use `.ts`.
 - Use `PascalCase.tsx` for components and providers, `useCamelCase.ts` for
   hooks, and descriptive `camelCase.ts` names for utilities.
+- Separate function declarations, multiline function-valued constants, hook
+  calls, and control-flow blocks from surrounding statements with a blank
+  line. Put a blank line before `return` statements.
 - Declare functional components as `const` arrow functions.
-- Keep one primary component per file. Extract substantial nested UI into a
-  sibling file instead of growing deeply nested JSX.
+- Give every component its own named directory with an `index.tsx` entry point.
+  Place child components in their own nested named directories; for example,
+  `Sidebar/index.tsx` and `Sidebar/SidebarLink/index.tsx`.
+- Do not define multiple components in one file. Extract nested UI into its own
+  component directory instead of growing a parent component file.
+- Keep a private SVG or icon component in the directory of the component that
+  owns it. When sibling components share icons, place them in an
+  `Icons/index.tsx` directory under their common parent; never leave separate
+  icon components in a page or unrelated parent component file.
 - A feature directory may use `index.tsx` as its public entry point. Do not
   create wide barrel files that hide dependencies or introduce cycles.
 - Prefer named exports for reusable hooks, utilities, types, and constants.
@@ -121,6 +139,28 @@ Avoid catch-all files such as `misc.ts`, `common.ts`, or an unbounded
 - Use `SCREAMING_SNAKE_CASE` for module-level constants and magic thresholds.
 - Name booleans as facts (`isLoading`, `hasAccess`, `canSubmit`) and event
   handlers by intent (`handleSubmit`, `handleRecipeDeleted`).
+- When behavior branches on a finite value such as a tab or status, prefer a
+  `switch` with one case per value over a long chain of boolean conditions.
+  Keep each case's rule visible and return its result directly.
+
+### Splitting large files
+
+- Keep every source file at or under 450 lines. Treat the limit as a trigger
+  to split by responsibility, not as a target to squeeze under.
+- Move each independent concern (tags, notes, deletion, shopping actions) into
+  a `useThing` hook, and each mode or branch of JSX (a tab panel, an edit vs
+  view layout) into its own component. Leave orchestration that touches most
+  of the state in the parent.
+- Hooks must run before any early `return null`, so hooks extracted from a
+  component accept nullable inputs and guard internally.
+- Before extracting, merge near-identical handlers, duplicated JSX (banners,
+  notices), and repeated inline SVGs into one runner, component, or icon.
+- If an extracted component needs more than about 15 props, bundle related
+  handlers into a typed object or split it further instead of threading
+  everything through.
+- When two layouts differ only in a detail such as spacing, expose a prop
+  rather than forking the component.
+- Run Prettier only on the files you changed so the diff stays reviewable.
 
 ## Imports
 
@@ -216,6 +256,9 @@ const RecipeRow = ({ recipe, isBusy, onOpen }: RecipeRowProps) => {
   sections have their own state, effects, event handling, or reusable UI.
 - Keep render bodies declarative. Move complex transformations into named pure
   helpers and reusable stateful behavior into hooks.
+- Extract domain-to-display transformations from JSX callbacks when they map
+  stored identifiers, apply fallback rules, or combine multiple fields. Give
+  the pure formatter a domain-specific name and cover its edge cases directly.
 - Use early returns for whole-component loading, error, authorization, and
   empty states. Avoid nested ternary trees.
 - Keep JSX nesting shallow. Extract repeated list rows, modal bodies, and
@@ -240,6 +283,10 @@ const RecipeRow = ({ recipe, isBusy, onOpen }: RecipeRowProps) => {
 - Use `useCallback` when callback identity matters to a memoized child, an
   effect, a context value, or an external subscription. Do not wrap every
   handler automatically.
+- Do not add `useMemo`, `useCallback`, or `memo` merely to avoid recreating a
+  value or function during render. Each adds comparison, closure, dependency,
+  and readability costs; use one only when it prevents measured expensive work
+  or satisfies a real identity requirement.
 - List complete hook dependencies. A warning from `exhaustive-deps` requires a
   design fix or a narrowly documented exception, not a casual disable comment.
 - Context providers should memoize object values and callbacks when consumers
@@ -403,8 +450,17 @@ generate a new one only for a new operation.
 - Confirm destructive actions when they are hard to undo.
 - Surface expected failures to the user. Send unexpected failures to the
   configured error reporter with useful context, but never secrets or tokens.
-- Use an application-level error boundary for render failures. It complements;
-  it does not replace, request error handling.
+- In React Router framework mode, export a route `ErrorBoundary` from the root
+  route and from routes that need a distinct fallback. Use the framework-provided
+  error prop to distinguish response errors from unexpected errors. The router
+  renders the nearest route boundary for loader, action, and route-render errors.
+- Wrap an independently useful component or widget in a class-based React error
+  boundary when its render failure should leave the rest of the route usable.
+  Give that subtree a local fallback and a way to retry. Do not wrap every
+  component by default; place boundaries at meaningful recovery points.
+- Handle expected request failures, event-handler errors, and asynchronous
+  failures in their own flows. React component boundaries do not catch those
+  errors automatically.
 - Remove temporary `console.log` calls before merging. Keep intentional
   `console.error` calls only at an error-reporting boundary.
 
@@ -432,6 +488,25 @@ generate a new one only for a new operation.
 Class strings should remain readable. Extract a component or use a class-name
 composition helper when variants create repeated conditional class blocks; do
 not invent an abstraction for a single short class list.
+
+### Popup components and transitions
+
+- Reuse existing dialog, sheet, popover, and menu primitives. When multiple
+  features share popup behavior, extract a shared component for the shell,
+  backdrop, transitions, and dismissal lifecycle. Keep feature content and
+  actions in callers; use props or composition for layout variants.
+- Animated popups must animate both opening and closing. Keep the surface,
+  backdrop, and displayed content mounted until the exit finishes, including
+  when a parent conditional or route change removes the popup.
+- Use the animation library's presence or completion API to coordinate
+  unmounting. Avoid guessed timeouts and clearing content or resetting the
+  displayed mode before the exit completes.
+- Apply the same lifecycle to every dismissal path: close controls, Escape,
+  backdrop clicks, and navigation. Prevent actions on exiting surfaces and
+  preserve the primitive's focus management.
+- Handle reopening during an exit: cancel stale completion, restore the open
+  visual state and focus, and ensure the old exit cannot unmount the reopened
+  popup. When reduced motion skips animation, removal must still complete.
 
 ## Accessibility
 
@@ -470,8 +545,14 @@ Correctness and clarity come first. Measure before adding memoization.
 
 - Avoid duplicate network requests and accidental query-key churn.
 - Keep state local so unrelated sections do not rerender.
-- Memoize expensive filtering/grouping and identity-sensitive context values,
-  not simple arithmetic or property access.
+- Memoize expensive derived collections, such as filtered, grouped, or sorted
+  lists, when renders can reuse the same inputs. Include every value read by
+  the calculation in its dependencies. Do not memoize simple arithmetic or
+  property access.
+- Trace memoized values back to their source. If a parent transforms stable
+  data into an array or object prop, memoize that transformation in the parent;
+  recreating the prop on each render invalidates the child's memoized work.
+  `React.memo` on the child alone does not stabilize a newly created prop.
 - Lazy-load genuinely large route or editor bundles when startup cost warrants
   it.
 - Avoid rendering unbounded lists; paginate or virtualize once data size can
@@ -708,3 +789,15 @@ A TypeScript/React change is complete when all applicable checks below are true:
 When a rule needs an exception, keep the exception narrow and leave a comment
 that explains the constraint and the invariant preserving correctness. The
 goal is consistent reasoning, not mechanical uniformity.
+
+## Styling rules
+
+- Use Tailwind CSS exclusively.
+- Use theme tokens instead of arbitrary values.
+- Do not use inline styles.
+- Do not create new CSS files unless Tailwind cannot express the requirement.
+- Extract repeated UI into components.
+- Use CVA for components with multiple variants.
+- Reuse components from `components/ui`.
+- Support mobile layouts and dark mode.
+- Do not introduce a new component library without approval.
