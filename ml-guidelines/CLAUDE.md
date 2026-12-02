@@ -1,0 +1,1 @@
+/Users/michalkulesza/Projects/claude-conventions/CLAUDE.md
