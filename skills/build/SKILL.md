@@ -1,6 +1,6 @@
 ---
-name: feature
-description: Implement a new feature end-to-end following project conventions. Run as /feature followed by the feature description.
+name: build
+description: Implement a new feature end-to-end following project conventions. Run as /build followed by the feature description.
 argument-hint: [feature description]
 disable-model-invocation: true
 ---
