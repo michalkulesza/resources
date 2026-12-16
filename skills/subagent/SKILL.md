@@ -2,7 +2,6 @@
 name: subagent
 description: Hand a task to an Opus orchestrator subagent that delegates pieces to Haiku, Sonnet or Opus workers by difficulty to save tokens. Run as /subagent followed by the task.
 argument-hint: [task description]
-disable-model-invocation: true
 ---
 
 Do not work on the task yourself and do not read any files. Your only job is one Agent tool call, then a one-line reply.
