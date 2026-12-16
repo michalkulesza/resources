@@ -14,8 +14,14 @@ Call the Agent tool with:
 - description: a 3-5 word summary of the task
 - prompt: exactly this, with the task pasted verbatim (include any image or pasted context the user attached, described in words if needed):
 
-  Read /Users/michalkulesza/.claude/skills/subagent/ORCHESTRATOR.md and follow it.
+  Read ~/.claude/skills/subagent/ORCHESTRATOR.md and follow it.
 
   Task: $ARGUMENTS
 
-Then reply with one line naming the agent you started. When its result arrives, relay it to the user. Send follow-ups on that task to the same agent with SendMessage.
+Then reply with one line naming the agent you started.
+
+## While it runs and after
+- Keep the main thread quiet: do not read files, run commands or investigate the task yourself. Do not poll the agent's output file.
+- When its result arrives, relay it to the user in your own words: what was done, what was verified, what needs the user. Do not paste its raw report.
+- Any later user message about that task (answers to its questions, corrections, "also do X", "commit it") goes to the same agent with SendMessage, verbatim plus any needed context, instead of you doing the work. Reply with one line saying you passed it on.
+- If the user's message is clearly about something else, handle it normally.
