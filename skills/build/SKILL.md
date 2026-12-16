@@ -23,6 +23,8 @@ Feature: $ARGUMENTS
 - Interactive elements: accessible name, keyboard operable, visible focus, hover/active/disabled states, WCAG AA contrast.
 - Motion: subtle (150–250ms) on toggles/dropdowns/sheets; respect `prefers-reduced-motion`.
 - Handle loading, empty, error, and long-content states.
+- Translations: if the app uses i18n or any other multi-language setup, add every new user-facing string to all supported locales. No hardcoded text.
+- Clean up after yourself: when removing or replacing something, delete code, styles, translation keys, assets, tests and dependencies it leaves unused. No dead code.
 - No new dependencies or unrelated refactors without asking.
 - Write clean code, using current tools and techniques, for performant code and a smooth, polished user experience.
 - Prefer well-known, industry-tested libraries over building something from scratch.
